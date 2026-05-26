@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent × GitHub × Netlify 網頁部署與維護技術文件</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --paper: #ffffff;
+      --ink: #1f2937;
+      --muted: #64748b;
+      --primary: #006d77;
+      --primary-2: #0f766e;
+      --accent: #ffb703;
+      --line: #dbe4ee;
+      --code-bg: #0f172a;
+      --code-ink: #e5e7eb;
+      --ok: #16a34a;
+      --warn: #f59e0b;
+      --danger: #dc2626;
+      --shadow: 0 18px 45px rgba(15, 23, 42, .08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(0, 109, 119, .10), transparent 30rem),
+        radial-gradient(circle at top right, rgba(255, 183, 3, .13), transparent 28rem),
+        var(--bg);
+      line-height: 1.75;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .layout {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    header.hero {
+      padding: 52px 0 30px;
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eefaf9 58%, #fff6da 100%);
+      border: 1px solid rgba(0, 109, 119, .15);
+      border-radius: 28px;
+      padding: clamp(24px, 5vw, 52px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      right: -68px;
+      top: -80px;
+      background: rgba(0, 109, 119, .08);
+    }
+
+    .kicker {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      color: var(--primary);
+      background: rgba(0, 109, 119, .08);
+      border: 1px solid rgba(0, 109, 119, .18);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: .92rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.8vw, 4rem);
+      line-height: 1.12;
+      margin: 18px 0 18px;
+      letter-spacing: -1px;
+    }
+
+    .subtitle {
+      max-width: 860px;
+      color: #334155;
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .meta span {
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: #475569;
+      font-size: .92rem;
+    }
+
+    nav.toc {
+      margin: 26px 0;
+      background: rgba(255,255,255,.88);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 8px 26px rgba(15, 23, 42, .05);
+      position: sticky;
+      top: 10px;
+      z-index: 5;
+      backdrop-filter: blur(10px);
+    }
+
+    nav.toc strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .toc-grid a {
+      display: block;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: .92rem;
+      color: #334155;
+    }
+
+    main {
+      padding: 0 0 56px;
+    }
+
+    section {
+      margin: 24px 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, .045);
+      padding: clamp(20px, 3vw, 34px);
+    }
+
+    h2 {
+      font-size: clamp(1.55rem, 3vw, 2.2rem);
+      margin: 0 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 3px solid rgba(0, 109, 119, .14);
+    }
+
+    h3 {
+      font-size: 1.28rem;
+      margin: 28px 0 10px;
+      color: #0f766e;
+    }
+
+    h4 {
+      margin: 22px 0 8px;
+      color: #334155;
+    }
+
+    .lead {
+      color: #475569;
+      font-size: 1.04rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      background: #fbfdff;
+    }
+
+    .card h3, .card h4 {
+      margin-top: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: rgba(0, 109, 119, .08);
+      color: var(--primary);
+      font-size: .85rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+      overflow-wrap: anywhere;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+
+    th {
+      background: #eefaf9;
+      color: #0f766e;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin: 14px 0 22px;
+    }
+
+    .table-wrap table {
+      margin: 0;
+      border: none;
+    }
+
+    .table-wrap th:first-child, .table-wrap td:first-child { border-left: none; }
+    .table-wrap th:last-child, .table-wrap td:last-child { border-right: none; }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 16px;
+      border-radius: 16px;
+      overflow-x: auto;
+      font-size: .94rem;
+      line-height: 1.55;
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    code {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: .92em;
+    }
+
+    :not(pre) > code {
+      background: #eef2f7;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 7px;
+    }
+
+    .note, .warning, .danger, .success {
+      border-left: 5px solid;
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin: 16px 0;
+      background: #f8fafc;
+    }
+
+    .note { border-color: var(--primary); }
+    .warning { border-color: var(--warn); background: #fffbeb; }
+    .danger { border-color: var(--danger); background: #fef2f2; }
+    .success { border-color: var(--ok); background: #f0fdf4; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .flow .step {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      position: relative;
+    }
+
+    .flow .num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      color: #fff;
+      background: var(--primary);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .mini {
+      font-size: .92rem;
+      color: var(--muted);
+    }
+
+    .svg-box {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fbfdff;
+      padding: 12px;
+      overflow-x: auto;
+      margin: 16px 0 22px;
+    }
+
+    .checklist li {
+      margin: 6px 0;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: .92rem;
+      text-align: center;
+      padding: 28px 0 46px;
+    }
+
+    @media (max-width: 900px) {
+      .toc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      nav.toc { position: static; }
+      th { white-space: normal; }
+    }
+
+    @media (max-width: 560px) {
+      .layout { width: min(100% - 20px, 1180px); }
+      header.hero { padding-top: 22px; }
+      .hero-card { border-radius: 20px; }
+      section { padding: 18px; }
+      .toc-grid { grid-template-columns: 1fr; }
+      table { font-size: .92rem; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      nav.toc { position: static; box-shadow: none; }
+      section, .hero-card { box-shadow: none; break-inside: avoid; }
+      a { color: #000; text-decoration: underline; }
+      pre { white-space: pre-wrap; }
+    }
+
+    /* ===== Mobile overflow repair patch ===== */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    main, section, .card, .hero-card, .toc, .svg-box, .table-wrap {
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    p, li, td, th, h1, h2, h3, h4, .subtitle, .lead {
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
+    :not(pre) > code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      max-width: 100%;
+      display: inline;
+    }
+
+    pre {
+      max-width: 100%;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    pre code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    ol, ul {
+      padding-left: 1.35rem;
+      margin-left: 0;
+    }
+
+    .card ol,
+    .card ul {
+      padding-left: 1.25rem;
+    }
+
+    .card li {
+      padding-right: 0;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        font-size: 16px;
+        line-height: 1.72;
+      }
+
+      .layout {
+        width: min(100% - 18px, 1180px);
+      }
+
+      header.hero {
+        padding: 18px 0 16px;
+      }
+
+      .hero-card {
+        padding: 20px 16px;
+        border-radius: 18px;
+      }
+
+      h1 {
+        font-size: 1.95rem;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        font-size: 1.45rem;
+      }
+
+      h3 {
+        font-size: 1.16rem;
+      }
+
+      section {
+        padding: 18px 14px;
+        border-radius: 16px;
+      }
+
+      .card {
+        padding: 15px 13px;
+        border-radius: 14px;
+      }
+
+      .card h4 {
+        font-size: 1.08rem;
+      }
+
+      .toc {
+        padding: 14px;
+        margin: 16px 0;
+      }
+
+      pre {
+        font-size: 0.82rem;
+        padding: 13px;
+        border-radius: 12px;
+      }
+
+      :not(pre) > code {
+        font-size: 0.86em;
+        padding: 1px 5px;
+      }
+
+      th, td {
+        padding: 8px 9px;
+      }
+
+      .svg-box svg {
+        width: 100%;
+        min-width: 680px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .layout {
+        width: min(100% - 14px, 1180px);
+      }
+
+      section {
+        padding: 16px 12px;
+      }
+
+      .hero-card {
+        padding: 18px 14px;
+      }
+
+      h1 {
+        font-size: 1.72rem;
+      }
+
+      h2 {
+        font-size: 1.32rem;
+      }
+
+      h3 {
+        font-size: 1.08rem;
+      }
+
+      .grid-2, .grid-3 {
+        gap: 12px;
+      }
+
+      ol, ul {
+        padding-left: 1.1rem;
+      }
+
+      pre {
+        font-size: 0.76rem;
+      }
+
+      .meta span {
+        font-size: 0.84rem;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="layout">
+      <div class="hero-card">
+        <div class="kicker">AI Agent × Cloud Code × GitHub × Netlify</div>
+        <h1>AI 產生網頁與程式後，如何部署、版本控制與長期維護？</h1>
+        <p class="subtitle">
+          本文件以教師製作數位互動教材為情境，說明如何使用 AI Agent，例如 Cloud Code、Codex、Claude Code 或其他程式代理工具，
+          建立 HTML / CSS / JavaScript / React / Vite 專案，接著推送到 GitHub，再同步部署到 Netlify，或直接部署到 Netlify。
+        </p>
+        <div class="meta">
+          <span>適用對象：教師、教材開發者、AI 輔助程式初學者</span>
+          <span>文件版本：2026.05</span>
+          <span>建議流程：GitHub 版本控制 + Netlify 自動部署</span>
+        </div>
+      </div>
+
+      <nav class="toc">
+        <strong>目錄</strong>
+        <div class="toc-grid">
+          <a href="#overview">1. 整體概念</a>
+          <a href="#project-types">2. 專案類型</a>
+          <a href="#ai-agent">3. AI Agent 建置流程</a>
+          <a href="#github">4. GitHub 版本控制</a>
+          <a href="#netlify-git">5. GitHub 同步 Netlify</a>
+          <a href="#netlify-direct">6. 直接部署 Netlify</a>
+          <a href="#version-control">7. 版本控制策略</a>
+          <a href="#maintenance">8. 維護管理</a>
+          <a href="#troubleshooting">9. 常見問題</a>
+          <a href="#templates">10. 指令與檢查表</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="overview">
+      <h2>1. 整體概念：從 AI 生成到正式上線</h2>
+      <p class="lead">
+        現在的數位教材開發流程，已經可以從「老師口述需求」開始，交給 AI Agent 建立專案雛形，再透過 GitHub 管理版本，最後部署到 Netlify 讓學生或研習學員直接使用。
+      </p>
+
+      <div class="svg-box" aria-label="AI Agent 到 Netlify 的流程圖">
+        <svg width="1060" height="260" viewBox="0 0 1060 260" role="img" aria-labelledby="flowTitle">
+          <title id="flowTitle">AI Agent 到 GitHub 和 Netlify 的部署流程</title>
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="#006d77"></path>
+            </marker>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0f172a" flood-opacity=".12"></feDropShadow>
+            </filter>
+          </defs>
+          <rect x="20" y="60" width="170" height="110" rx="18" fill="#ffffff" stroke="#dbe4ee" filter="url(#shadow)"></rect>
+          <text x="105" y="96" text-anchor="middle" font-size="18" font-weight="700" fill="#006d77">老師需求</text>
+          <text x="105" y="126" text-anchor="middle" font-size="14" fill="#64748b">教材目標</text>
+          <text x="105" y="150" text-anchor="middle" font-size="14" fill="#64748b">互動功能</text>
+
+          <line x1="190" y1="115" x2="255" y2="115" stroke="#006d77" stroke-width="3" marker-end="url(#arrow)"></line>
+
+          <rect x="260" y="60" width="170" height="110" rx="18" fill="#ffffff" stroke="#dbe4ee" filter="url(#shadow)"></rect>
+          <text x="345" y="94" text-anchor="middle" font-size="18" font-weight="700" fill="#006d77">AI Agent</text>
+          <text x="345" y="124" text-anchor="middle" font-size="14" fill="#64748b">Cloud Code</text>
+          <text x="345" y="148" text-anchor="middle" font-size="14" fill="#64748b">產生程式</text>
+
+          <line x1="430" y1="115" x2="495" y2="115" stroke="#006d77" stroke-width="3" marker-end="url(#arrow)"></line>
+
+          <rect x="500" y="60" width="170" height="110" rx="18" fill="#ffffff" stroke="#dbe4ee" filter="url(#shadow)"></rect>
+          <text x="585" y="94" text-anchor="middle" font-size="18" font-weight="700" fill="#006d77">本機測試</text>
+          <text x="585" y="124" text-anchor="middle" font-size="14" fill="#64748b">localhost</text>
+          <text x="585" y="148" text-anchor="middle" font-size="14" fill="#64748b">修錯與優化</text>
+
+          <line x1="670" y1="115" x2="735" y2="115" stroke="#006d77" stroke-width="3" marker-end="url(#arrow)"></line>
+
+          <rect x="740" y="60" width="140" height="110" rx="18" fill="#ffffff" stroke="#dbe4ee" filter="url(#shadow)"></rect>
+          <text x="810" y="94" text-anchor="middle" font-size="18" font-weight="700" fill="#006d77">GitHub</text>
+          <text x="810" y="124" text-anchor="middle" font-size="14" fill="#64748b">版本控制</text>
+          <text x="810" y="148" text-anchor="middle" font-size="14" fill="#64748b">遠端備份</text>
+
+          <line x1="880" y1="115" x2="935" y2="115" stroke="#006d77" stroke-width="3" marker-end="url(#arrow)"></line>
+
+          <rect x="940" y="60" width="100" height="110" rx="18" fill="#ffffff" stroke="#dbe4ee" filter="url(#shadow)"></rect>
+          <text x="990" y="94" text-anchor="middle" font-size="18" font-weight="700" fill="#006d77">Netlify</text>
+          <text x="990" y="124" text-anchor="middle" font-size="14" fill="#64748b">部署</text>
+          <text x="990" y="148" text-anchor="middle" font-size="14" fill="#64748b">分享網址</text>
+
+          <path d="M585 180 C650 230, 890 230, 990 180" fill="none" stroke="#ffb703" stroke-width="4" stroke-dasharray="8 8"></path>
+          <text x="800" y="234" text-anchor="middle" font-size="14" fill="#92400e">也可以跳過 GitHub，直接拖拉或用 CLI 部署到 Netlify</text>
+        </svg>
+      </div>
+
+      <div class="flow">
+        <div class="step"><div class="num">1</div><strong>提出需求</strong><br><span class="mini">例如連通管互動教材</span></div>
+        <div class="step"><div class="num">2</div><strong>AI 產生專案</strong><br><span class="mini">HTML / CSS / JS / React</span></div>
+        <div class="step"><div class="num">3</div><strong>本機測試</strong><br><span class="mini">修正錯誤與 RWD</span></div>
+        <div class="step"><div class="num">4</div><strong>推送 GitHub</strong><br><span class="mini">留下版本紀錄</span></div>
+        <div class="step"><div class="num">5</div><strong>部署 Netlify</strong><br><span class="mini">產生公開網址</span></div>
+      </div>
+
+      <div class="note">
+        <strong>建議原則：</strong>短期展示可以直接部署 Netlify；只要教材未來會修改、分享、上課使用或跨電腦維護，就建議先放 GitHub，再讓 Netlify 自動同步部署。
+      </div>
+    </section>
+
+    <section id="project-types">
+      <h2>2. 先判斷：你的 AI Agent 產生的是哪一種專案？</h2>
+      <p>
+        不同專案類型，部署時要填的設定不一樣。老師最常遇到以下三種。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>專案類型</th>
+              <th>常見檔案</th>
+              <th>是否需要 build</th>
+              <th>Netlify Publish directory</th>
+              <th>適合情境</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>純 HTML 靜態網頁</td>
+              <td><code>index.html</code>、<code>style.css</code>、<code>script.js</code></td>
+              <td>通常不需要</td>
+              <td>專案根目錄，或空白</td>
+              <td>技術文件、單頁教材、簡單互動頁</td>
+            </tr>
+            <tr>
+              <td>Vite / React / Vue / Svelte</td>
+              <td><code>package.json</code>、<code>src/</code>、<code>vite.config.js</code></td>
+              <td>需要</td>
+              <td><code>dist</code></td>
+              <td>Dashboard、互動模擬器、較大型教材</td>
+            </tr>
+            <tr>
+              <td>Next.js / Nuxt / Astro</td>
+              <td><code>package.json</code>、框架設定檔</td>
+              <td>需要</td>
+              <td>依框架而定，常見為 <code>dist</code> 或框架輸出資料夾</td>
+              <td>多頁網站、作品集、課程平台原型</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>如何快速判斷？</h3>
+      <ul>
+        <li>資料夾裡有 <code>index.html</code>，但沒有 <code>package.json</code>：多半是純 HTML 網頁。</li>
+        <li>資料夾裡有 <code>package.json</code>：多半需要先執行 <code>npm install</code> 和 <code>npm run build</code>。</li>
+        <li>有 <code>src</code> 資料夾和 <code>vite.config.js</code>：通常是 Vite 專案，部署輸出多半是 <code>dist</code>。</li>
+      </ul>
+    </section>
+
+    <section id="ai-agent">
+      <h2>3. 使用 AI Agent 建立網頁或程式的標準流程</h2>
+
+      <h3>3-1. 建議給 AI Agent 的任務描述</h3>
+      <p>
+        不要只跟 AI 說「幫我做一個網頁」。建議把教材目標、使用對象、互動功能、檔案結構、部署需求一次講清楚。
+      </p>
+
+      <pre><code>請幫我建立一個「連通管互動教材」網頁專案，需求如下：
+
+1. 使用對象：國小高年級學生
+2. 技術：HTML、CSS、JavaScript，若需要框架可使用 Vite
+3. 功能：
+   - 可以拖拉左右兩邊水位
+   - 顯示液面趨於同高度的概念
+   - 有「預測 → 操作 → 結論」學習區
+   - 符合 RWD，手機和平板不要左右捲動
+4. 檔案結構清楚，請包含：
+   - index.html
+   - style.css
+   - script.js
+   - README.md
+5. 請確保可以部署到 GitHub Pages 或 Netlify。</code></pre>
+
+      <h3>3-2. AI Agent 產生後，老師要先檢查什麼？</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>內容檢查</h4>
+          <ul>
+            <li>是否符合國小學生可理解的語言？</li>
+            <li>概念是否正確？例如科學原理、名詞、圖示。</li>
+            <li>是否有過度複雜或不適合學生的說明？</li>
+            <li>是否有教師引導語、學習任務與反思問題？</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>技術檢查</h4>
+          <ul>
+            <li>是否有 <code>index.html</code>？</li>
+            <li>按鈕、滑桿、輸入框是否能正常操作？</li>
+            <li>手機版是否會超出畫面？</li>
+            <li>是否有錯誤訊息？可按 F12 開啟 Console 檢查。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>3-3. 本機測試方式</h3>
+      <p>純 HTML 可以直接打開 <code>index.html</code>。但若有 JavaScript 模組、資料讀取或框架專案，建議用本機伺服器。</p>
+
+      <pre><code># 方法一：如果是純 HTML，可用 VS Code 的 Live Server 外掛
+
+# 方法二：如果有 Node.js，可在資料夾中執行
+npx serve .
+
+# 方法三：如果是 Vite 專案
+npm install
+npm run dev</code></pre>
+
+      <div class="warning">
+        <strong>注意：</strong>AI Agent 很會「做出看起來可以用的畫面」，但仍可能有概念錯誤、按鈕失效、RWD 跑版或引用不存在的圖片。部署前一定要本機測試。
+      </div>
+    </section>
+
+    <section id="github">
+      <h2>4. 把 AI Agent 建立的專案部署到 GitHub</h2>
+      <div class="note">
+        <strong>手機版閱讀優化：</strong>本文件已針對長英文、指令碼、GitHub repository 名稱與程式碼區塊加入自動換行設定，避免在手機上產生左右捲動。
+      </div>
+
+      <p>
+        GitHub 的角色不是單純「放檔案」，而是幫你保存每一次修改紀錄。GitHub 官方文件也說明，使用 <code>git push</code> 可以把本機提交推送到遠端儲存庫；常見指令是 <code>git push origin main</code>。
+      </p>
+
+      <h3>4-1. 建議的資料夾結構</h3>
+      <pre><code>connecting-pipe-dashboard/
+├── index.html
+├── style.css
+├── script.js
+├── assets/
+│   ├── images/
+│   └── icons/
+├── README.md
+└── CHANGELOG.md</code></pre>
+
+      <h3>4-2. 第一次建立 Git 版本控制</h3>
+      <p>在專案資料夾中開啟終端機，執行：</p>
+
+      <pre><code>git init
+git add .
+git commit -m "初版：建立連通管互動教材"</code></pre>
+
+      <h3>4-3. 建立 GitHub repository</h3>
+      <p>你可以用兩種方式。</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>方法 A：GitHub 網站建立</h4>
+          <ol>
+            <li>登入 GitHub。</li>
+            <li>按右上角 <strong>New repository</strong>。</li>
+            <li>輸入專案名稱，例如 <code>connecting-pipe-dashboard</code>。</li>
+            <li>選擇 Public 或 Private。</li>
+            <li>先不要勾選自動產生 README，避免和本機檔案衝突。</li>
+            <li>建立後複製 GitHub 提供的遠端網址。</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h4>方法 B：GitHub CLI 建立</h4>
+          <p>若已安裝 GitHub CLI，可用：</p>
+          <pre><code>gh repo create connecting-pipe-dashboard --public --source=. --remote=origin --push</code></pre>
+        </div>
+      </div>
+
+      <h3>4-4. 把本機專案推送到 GitHub</h3>
+      <pre><code>git branch -M main
+git remote add origin https://github.com/你的帳號/connecting-pipe-dashboard.git
+git push -u origin main</code></pre>
+
+      <div class="success">
+        <strong>完成判斷：</strong>如果你在 GitHub repository 頁面看到 <code>index.html</code>、<code>style.css</code>、<code>script.js</code>，就代表已經成功上傳。
+      </div>
+    </section>
+
+    <section id="netlify-git">
+      <h2>5. 從 GitHub 同步部署到 Netlify：最推薦的長期流程</h2>
+      <p>
+        Netlify 官方文件說明，它可以連結 GitHub、GitLab、Bitbucket 或 Azure DevOps repository 做 continuous deployment；每次你推送到 Git provider，Netlify 會執行 build 並部署到 CDN。這很適合經常更新的教材網站。
+      </p>
+
+      <h3>5-1. 操作步驟</h3>
+      <ol>
+        <li>登入 Netlify。</li>
+        <li>選擇 <strong>Add new project</strong> 或 <strong>Import an existing project</strong>。</li>
+        <li>選擇 Git provider：GitHub。</li>
+        <li>授權 Netlify 讀取你的 GitHub repository。</li>
+        <li>選擇教材專案，例如 <code>connecting-pipe-dashboard</code>。</li>
+        <li>設定 build command 與 publish directory。</li>
+        <li>按下 Deploy。</li>
+      </ol>
+
+      <h3>5-2. Netlify build 設定怎麼填？</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>專案類型</th>
+              <th>Build command</th>
+              <th>Publish directory</th>
+              <th>說明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>純 HTML / CSS / JS</td>
+              <td>留空</td>
+              <td><code>.</code> 或留空</td>
+              <td>如果 <code>index.html</code> 在根目錄，通常不需要 build。</td>
+            </tr>
+            <tr>
+              <td>Vite / React / Vue</td>
+              <td><code>npm run build</code></td>
+              <td><code>dist</code></td>
+              <td>Vite build 後通常輸出到 <code>dist</code>。</td>
+            </tr>
+            <tr>
+              <td>Astro</td>
+              <td><code>npm run build</code></td>
+              <td><code>dist</code></td>
+              <td>適合多頁教材網站。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>5-3. 建議加入 <code>netlify.toml</code></h3>
+      <p>如果是純 HTML 專案，可建立：</p>
+      <pre><code>[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"</code></pre>
+
+      <p>如果是 Vite 專案，可建立：</p>
+      <pre><code>[build]
+  command = "npm run build"
+  publish = "dist"</code></pre>
+
+      <h3>5-4. 更新網站的日常流程</h3>
+      <p>之後你只要修改本機檔案，再執行：</p>
+      <pre><code>git add .
+git commit -m "更新：加入學生預測與反思區"
+git push</code></pre>
+
+      <p>Netlify 偵測到 GitHub 有新版本後，會自動重新部署。你可以到 Netlify 的 Deploys 頁面查看建置狀態。</p>
+
+      <div class="note">
+        <strong>教學建議：</strong>把每一次教材修改都寫成清楚的 commit message。未來如果學生反映某個版本有問題，你比較容易查出是哪一次修改造成的。
+      </div>
+    </section>
+
+    <section id="netlify-direct">
+      <h2>6. 直接部署到 Netlify：最快但較不利長期管理</h2>
+      <p>
+        Netlify 官方說明，目前可透過拖拉輸出資料夾、匯入 repository、手動部署本機檔案、CLI 或 API 等方式部署網站。若只是臨時展示，直接部署很快；但若教材會常態使用，仍建議 GitHub + Netlify。
+      </p>
+
+      <h3>6-1. 方法 A：Netlify Drop 拖拉部署</h3>
+      <ol>
+        <li>準備好網站資料夾。</li>
+        <li>確認資料夾裡最外層有 <code>index.html</code>。</li>
+        <li>打開 Netlify Drop。</li>
+        <li>把整個資料夾或 zip 檔拖進頁面。</li>
+        <li>Netlify 會產生一個臨時網址。</li>
+      </ol>
+
+      <div class="warning">
+        <strong>限制：</strong>手動拖拉部署雖然快速，但不會自動記錄 Git 版本，也不會因 GitHub 更新而自動部署。正式教材不建議只靠這個方式管理。
+      </div>
+
+      <h3>6-2. 方法 B：Netlify CLI 部署</h3>
+      <p>適合稍微熟悉終端機的使用者。</p>
+
+      <pre><code># 安裝 Netlify CLI
+npm install -g netlify-cli
+
+# 登入 Netlify
+netlify login
+
+# 第一次連結專案
+netlify init
+
+# 部署預覽版
+netlify deploy
+
+# 部署正式版
+netlify deploy --prod</code></pre>
+
+      <h3>6-3. 什麼時候適合直接部署？</h3>
+      <div class="grid-3">
+        <div class="card">
+          <span class="badge">適合</span>
+          <h4>臨時展示</h4>
+          <p>研習當天臨時要展示一份 HTML 網頁，可以先拖拉部署取得網址。</p>
+        </div>
+        <div class="card">
+          <span class="badge">適合</span>
+          <h4>快速測試</h4>
+          <p>想看手機實機瀏覽效果，可先部署一版測試。</p>
+        </div>
+        <div class="card">
+          <span class="badge">不適合</span>
+          <h4>長期教材</h4>
+          <p>如果會持續修改、備份、多人協作，仍應走 GitHub 版本控制。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="version-control">
+      <h2>7. 版本控制策略：不要讓 AI 改壞你的教材</h2>
+
+      <h3>7-1. 最基本的 Git 工作流</h3>
+      <pre><code># 1. 查看目前修改狀態
+git status
+
+# 2. 加入修改
+git add .
+
+# 3. 建立版本紀錄
+git commit -m "更新：修正手機版版面"
+
+# 4. 推送到 GitHub
+git push</code></pre>
+
+      <h3>7-2. Commit message 建議格式</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>類型</th>
+              <th>格式範例</th>
+              <th>適用情境</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>新增功能</td>
+              <td><code>新增：加入水位滑桿互動</code></td>
+              <td>加入新按鈕、新互動、新頁面</td>
+            </tr>
+            <tr>
+              <td>修正錯誤</td>
+              <td><code>修正：解決手機版左右捲動問題</code></td>
+              <td>修 bug、修版面、修錯字</td>
+            </tr>
+            <tr>
+              <td>內容調整</td>
+              <td><code>調整：簡化學生閱讀文字</code></td>
+              <td>教學文字、任務說明、學習單內容</td>
+            </tr>
+            <tr>
+              <td>重構</td>
+              <td><code>重構：整理 script.js 函式結構</code></td>
+              <td>功能不變，但整理程式碼</td>
+            </tr>
+            <tr>
+              <td>版本發布</td>
+              <td><code>發布：v1.0 課堂正式使用版</code></td>
+              <td>重要穩定版本</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>7-3. 建議分支策略</h3>
+      <p>
+        GitHub 官方 glossary 說明，branch 是 repository 的平行版本，可在不影響主要版本的情況下自由修改，完成後再合併回主要分支。
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>簡易型：一人維護</h4>
+          <ul>
+            <li><code>main</code>：正式穩定版</li>
+            <li>每次小修直接 commit 到 main</li>
+            <li>適合簡單 HTML 教材</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>穩健型：重要教材或多人協作</h4>
+          <ul>
+            <li><code>main</code>：正式版</li>
+            <li><code>dev</code>：開發測試版</li>
+            <li><code>feature/xxx</code>：新功能分支</li>
+            <li>用 Pull Request 檢查後再合併</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>7-4. AI Agent 修改前的安全流程</h3>
+      <pre><code># 建立新分支，避免 AI 直接改壞 main
+git checkout -b feature/add-dashboard-panel
+
+# 讓 AI Agent 修改程式後，先本機測試
+npm run dev
+# 或打開 index.html 測試
+
+# 確定沒問題再提交
+git add .
+git commit -m "新增：加入教師控制面板"
+git push -u origin feature/add-dashboard-panel</code></pre>
+
+      <div class="danger">
+        <strong>重要提醒：</strong>不要讓 AI Agent 在沒有備份、沒有 Git 紀錄的情況下大量重寫專案。每次大型修改前，先 commit 一個穩定版本。
+      </div>
+
+      <h3>7-5. 重要版本可以建立 Release</h3>
+      <p>
+        例如課堂正式使用版、研習分享版、科展展示版，可以在 GitHub 建立 release，並附上版本說明。
+      </p>
+      <ul>
+        <li><code>v1.0</code>：第一版正式課堂使用</li>
+        <li><code>v1.1</code>：加入手機版優化</li>
+        <li><code>v2.0</code>：加入學生資料紀錄功能</li>
+      </ul>
+    </section>
+
+    <section id="maintenance">
+      <h2>8. 未來維護管理：讓教材網站活得久、改得動、找得到</h2>
+
+      <h3>8-1. 教材專案應該保留的文件</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>檔案</th>
+              <th>用途</th>
+              <th>建議內容</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>README.md</code></td>
+              <td>專案說明</td>
+              <td>教材目標、使用方式、部署網址、技術架構</td>
+            </tr>
+            <tr>
+              <td><code>CHANGELOG.md</code></td>
+              <td>版本更新紀錄</td>
+              <td>每個版本新增、修正、移除的內容</td>
+            </tr>
+            <tr>
+              <td><code>TODO.md</code></td>
+              <td>待辦清單</td>
+              <td>未來要加的功能、待修 bug、教學優化</td>
+            </tr>
+            <tr>
+              <td><code>netlify.toml</code></td>
+              <td>部署設定</td>
+              <td>build command、publish directory、headers、redirects</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>8-2. 建議的維護週期</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h4>每次上課前</h4>
+          <ul>
+            <li>打開 Netlify 網址確認能否正常載入。</li>
+            <li>用手機、平板、電腦各測一次主要功能。</li>
+            <li>確認圖片、影片、外部連結沒有失效。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>每次修改後</h4>
+          <ul>
+            <li>先本機測試。</li>
+            <li>寫清楚 commit message。</li>
+            <li>確認 Netlify Deploys 是否成功。</li>
+            <li>檢查正式網址是否更新。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>每學期結束</h4>
+          <ul>
+            <li>整理學生回饋。</li>
+            <li>建立 release，例如 <code>v1.0</code>。</li>
+            <li>備份重要圖片與素材。</li>
+            <li>更新 README 與 CHANGELOG。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>8-3. GitHub Issues 管理教材問題</h3>
+      <p>可以把 Issues 當成「教材維修單」。例如：</p>
+      <ul>
+        <li>Bug：手機版按鈕太小。</li>
+        <li>Enhancement：加入學生預測記錄功能。</li>
+        <li>Content：修改連通管說明文字。</li>
+        <li>Design：調整色彩，讓投影更清楚。</li>
+      </ul>
+
+      <h3>8-4. Netlify 維護重點</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>管理項目</th>
+              <th>要做什麼</th>
+              <th>何時檢查</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Deploys</td>
+              <td>確認每次部署是否成功；失敗時看 build log。</td>
+              <td>每次 push 後</td>
+            </tr>
+            <tr>
+              <td>Domain</td>
+              <td>若有自訂網域，確認 DNS 與 HTTPS 狀態。</td>
+              <td>設定時、網站異常時</td>
+            </tr>
+            <tr>
+              <td>Environment variables</td>
+              <td>若串接 API 或 AI key，不要寫死在前端程式。</td>
+              <td>加入 API 功能時</td>
+            </tr>
+            <tr>
+              <td>Bandwidth / Usage</td>
+              <td>檢查免費方案用量是否足夠。</td>
+              <td>活動公開分享後</td>
+            </tr>
+            <tr>
+              <td>Rollback</td>
+              <td>若新版本壞掉，可在 Deploys 回到舊版本。</td>
+              <td>緊急修復時</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warning">
+        <strong>API Key 安全提醒：</strong>如果教材未來要串接 OpenAI、Gemini、天氣 API 或資料庫，不要把 key 寫在 <code>script.js</code>。前端公開網站的程式碼會被使用者看到，API key 可能外洩。應改用 Netlify Functions 或後端服務保護。
+      </div>
+    </section>
+
+    <section id="troubleshooting">
+      <h2>9. 常見問題與排除</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>問題</th>
+              <th>可能原因</th>
+              <th>解決方式</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Netlify 顯示 Page not found</td>
+              <td>沒有 <code>index.html</code>，或 publish directory 設錯</td>
+              <td>確認 <code>index.html</code> 在發布資料夾中；Vite 專案 publish directory 應多為 <code>dist</code></td>
+            </tr>
+            <tr>
+              <td>部署成功但畫面空白</td>
+              <td>JS 錯誤、路徑錯誤、base path 錯誤</td>
+              <td>按 F12 看 Console；檢查檔案路徑大小寫</td>
+            </tr>
+            <tr>
+              <td>圖片在本機看得到，上線看不到</td>
+              <td>路徑大小寫不一致；圖片沒有 commit</td>
+              <td>確認圖片在 <code>assets/</code> 中，且已 <code>git add</code></td>
+            </tr>
+            <tr>
+              <td>Netlify build failed</td>
+              <td><code>npm install</code> 或 <code>npm run build</code> 失敗</td>
+              <td>查看 Netlify build log；本機先執行同樣指令測試</td>
+            </tr>
+            <tr>
+              <td>更新 GitHub 後網站沒變</td>
+              <td>部署還沒完成、瀏覽器快取、分支設定錯誤</td>
+              <td>查看 Deploys；強制重新整理；確認 Netlify 連到 <code>main</code> 分支</td>
+            </tr>
+            <tr>
+              <td>手機版左右捲動</td>
+              <td>表格、圖片、SVG 或固定寬度元素超出畫面</td>
+              <td>加上 RWD CSS，例如 <code>max-width:100%</code>、表格外層 <code>overflow-x:auto</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>RWD 常用修正 CSS</h3>
+      <pre><code>* {
+  box-sizing: border-box;
+}
+
+img, svg, canvas, video {
+  max-width: 100%;
+  height: auto;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .container {
+    width: min(100% - 20px, 1100px);
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}</code></pre>
+    </section>
+
+    <section id="templates">
+      <h2>10. 可直接使用的指令與檢查表</h2>
+
+      <h3>10-1. 純 HTML 專案：第一次上 GitHub</h3>
+      <pre><code>cd 你的專案資料夾
+
+git init
+git add .
+git commit -m "初版：建立互動教材網頁"
+git branch -M main
+git remote add origin https://github.com/你的帳號/你的專案名稱.git
+git push -u origin main</code></pre>
+
+      <h3>10-2. Vite 專案：本機測試與 build</h3>
+      <pre><code>npm install
+npm run dev
+
+# 確認沒問題後
+npm run build</code></pre>
+
+      <h3>10-3. 日常更新流程</h3>
+      <pre><code># 修改檔案後
+git status
+git add .
+git commit -m "修正：更新教材文字與手機版版面"
+git push</code></pre>
+
+      <h3>10-4. AI Agent 大改版前的安全流程</h3>
+      <pre><code># 先確認目前是乾淨狀態
+git status
+
+# 建立備份版本
+git add .
+git commit -m "備份：AI 大改版前穩定版本"
+
+# 開新分支給 AI 修改
+git checkout -b feature/ai-redesign
+
+# AI 修改完成後測試，再提交
+git add .
+git commit -m "新增：AI 協助重設互動介面"</code></pre>
+
+      <h3>10-5. 部署前檢查表</h3>
+      <ul class="checklist">
+        <li>□ 是否可以在本機正常開啟？</li>
+        <li>□ 手機、平板、電腦版面是否正常？</li>
+        <li>□ 是否有 <code>index.html</code>？</li>
+        <li>□ 圖片、SVG、CSS、JS 路徑是否正確？</li>
+        <li>□ 是否已寫好 README？</li>
+        <li>□ 是否已 commit？</li>
+        <li>□ 是否已 push 到 GitHub？</li>
+        <li>□ Netlify 的 build command 與 publish directory 是否正確？</li>
+        <li>□ 上線網址是否能正常開啟？</li>
+      </ul>
+
+      <h3>10-6. 建議 README 範本</h3>
+      <pre><code># 連通管互動教材
+
+## 教材簡介
+本教材用於國小自然科「水的連通管現象」教學，讓學生透過拖拉水位與觀察動畫，理解連通管中的液面會趨於相同高度。
+
+## 使用方式
+1. 開啟網站
+2. 先完成預測
+3. 操作水位滑桿
+4. 觀察結果並寫下結論
+
+## 技術架構
+- HTML
+- CSS
+- JavaScript
+- RWD 響應式設計
+
+## 部署
+- GitHub Repository：
+- Netlify 網址：
+
+## 版本紀錄
+- v1.0：第一版正式課堂使用
+</code></pre>
+    </section>
+
+    <section id="summary">
+      <h2>總結：最推薦給老師的工作流</h2>
+      <div class="success">
+        <strong>最佳流程：</strong>
+        AI Agent 建立專案 → 本機測試 → GitHub commit → GitHub push → Netlify 自動部署 → 課堂使用 → 收集回饋 → 再次更新。
+      </div>
+
+      <p>
+        對教師而言，GitHub 不是工程師專用的複雜工具，而是「教材版本歷程表」；Netlify 也不是單純的網站空間，而是「把教材快速發布給學生使用的教學平台」。當兩者搭配 AI Agent 使用，老師就能把點子快速變成可分享、可修改、可長期維護的數位教材。
+      </p>
+
+      <h3>資料來源</h3>
+      <ul>
+        <li>Netlify Docs：Create deploys，說明 Netlify 可用 continuous deployment 或無 continuous deployment 的方式建立部署。</li>
+        <li>Netlify Docs：Add new project，列出拖拉輸出資料夾、匯入 repository、手動部署本機檔案、CLI、API 等方式。</li>
+        <li>Netlify Docs：Build configuration overview，說明可連結 GitHub 等 Git provider，每次 push 後自動 build 與部署。</li>
+        <li>GitHub Docs：Adding locally hosted code to GitHub，說明如何把本機專案加入 GitHub。</li>
+        <li>GitHub Docs：Pushing commits to a remote repository，說明 <code>git push</code> 的用法。</li>
+        <li>GitHub Docs：About pull requests、GitHub glossary，說明 Pull Request 與 branch 的版本管理概念。</li>
+        <li>GitHub Docs：About protected branches、Managing releases in a repository，說明保護分支與版本發布管理。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="layout">
+      本技術文件適合放入教師研習資料、數位教材開發社群或 GitHub Pages / Netlify 網站中使用。
+    </div>
+  </footer>
+</body>
+</html>
